@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>สุ่มรายชื่อ</title>
+<style>
+body {
+    font-family: 'Segoe UI', sans-serif;
+    max-width: 900px;
+    margin: 20px auto;
+    padding: 20px;
+    background: #f5efe6;
+    color: #4e342e;
+}
+h2 { text-align: center; color: #5d4037; }
+h3 { color: #6d4c41; }
+textarea, input {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid #bcaaa4;
+    border-radius: 12px;
+    box-sizing: border-box;
+    background: #fffaf5;
+    font-size: 15px;
+}
+button {
+    background: #6f4e37;
+    color: white;
+    border: none;
+    padding: 12px 25px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 16px;
+    transition: .3s;
+    margin-top: 10px;
+}
+button:hover {
+    background: #5d4037;
+    transform: scale(1.03);
+}
+.result-item {
+    background: white;
+    border-left: 6px solid #6f4e37;
+    padding: 15px;
+    margin-top: 10px;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.1);
+}
+</style>
+</head>
+<body>
+
+<h2>สุ่มรายชื่อ</h2>
+
+<h3>รายชื่อทั้งหมด</h3>
+<textarea id="allData" rows="12"></textarea>
+
+<h3>รายชื่อที่ต้องเอา</h3>
+<textarea id="include" rows="5"></textarea>
+
+<h3>รายชื่อที่ไม่เอา</h3>
+<textarea id="exclude" rows="5"></textarea>
+
+<h3>จำนวนที่ต้องการสุ่ม</h3>
+<input type="number" id="count" value="1" min="1">
+
+<br>
+<button onclick="randomData()">สุ่ม</button>
+<button onclick="openDisplay()">ดูผลลัพธ์ในหน้าต่างใหม่</button>
+
+<div id="result"></div>
+
+<h3>ออกไปแล้ว</h3>
+<div id="usedResult"></div>
+
+<br>
+<button onclick="resetUsed()">🔄 รีเซ็ตผู้ที่ออกไปแล้ว</button>
+
+<script>
+const textarea = document.getElementById("allData");
+let usedList = JSON.parse(localStorage.getItem("usedResult")) || [];
+
+window.addEventListener("load", () => {
+    document.getElementById("usedResult").innerHTML =
+        usedList.map(item =>
+            `<div class="result-item">ลำดับที่ ${item.index} : ${item.name}</div>`
+        ).join("");
+});
+
+textarea.value = "1. ";
+
+textarea.addEventListener("keydown", function(e) {
+    if (e.key === "Enter") {
+        e.preventDefault();
+        let lines = this.value.split("\n");
+        let next = lines.length + 1;
+        this.value += "\n" + next + ". ";
+    }
+});
+
+// ===== สุ่ม =====
+function randomData() {
+    let allData = document.getElementById("allData").value
+        .split("\n").map(x => x.trim()).filter(x => x)
+        .map(line => {
+            let match = line.match(/^(\d+)\.\s*(.*)$/);
+            return match ? { index: match[1], name: match[2] } : { index: "-", name: line };
+        });
+
+    let include = document.getElementById("include").value.split("\n").map(x => x.trim()).filter(x => x);
+    let exclude = document.getElementById("exclude").value.split("\n").map(x => x.trim()).filter(x => x);
+    let count = parseInt(document.getElementById("count").value);
+
+    let pool = allData.filter(item =>
+        item.name !== "" &&
+        !exclude.includes(item.name) &&
+        !usedList.some(x => x.name === item.name)
+    );
+
+    let result = [];
+
+    if (include.length > 0) {
+        let includePool = pool.filter(item => include.includes(item.name));
+        if (includePool.length > 0) {
+            let rand = Math.floor(Math.random() * includePool.length);
+            result.push(includePool[rand]);
+            pool = pool.filter(item => item.name !== includePool[rand].name);
+        }
+    }
+
+    while (result.length < count && pool.length > 0) {
+        let rand = Math.floor(Math.random() * pool.length);
+        result.push(pool.splice(rand, 1)[0]);
+    }
+
+    result.forEach(item => {
+        if (!usedList.some(x => x.name === item.name)) {
+            usedList.push(item);
+        }
+    });
+
+    document.getElementById("result").innerHTML =
+        "<h3>ผลลัพธ์</h3>" +
+        result.map(item => `<div class="result-item">ลำดับที่ ${item.index} : ${item.name}</div>`).join("");
+
+    document.getElementById("usedResult").innerHTML =
+        usedList.map(item => `<div class="result-item">ลำดับที่ ${item.index} : ${item.name}</div>`).join("");
+
+    localStorage.setItem("randomResult", JSON.stringify(result));
+    localStorage.setItem("usedResult", JSON.stringify(usedList));
+}
+
+// ===== เปิดหน้าต่างใหม่ =====
+function openDisplay() {
+    window.open("display.html", "_blank", "width=800,height=600");
+}
+
+// ===== รีเซ็ต =====
+function resetUsed() {
+    if (!confirm("ต้องการรีเซ็ตรายชื่อที่ออกไปแล้วทั้งหมดหรือไม่?")) return;
+    usedList = [];
+    document.getElementById("usedResult").innerHTML = "";
+    document.getElementById("result").innerHTML = "";
+    localStorage.removeItem("usedResult");
+    localStorage.removeItem("randomResult");
+    alert("รีเซ็ตเรียบร้อย");
+}
+</script>
+
+</body>
+</html>

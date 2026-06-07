@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>ผลลัพธ์ที่สุ่มได้ (Real-time)</title>
+<style>
+body { 
+    font-family:'Segoe UI',sans-serif; 
+    background:#fffaf5; 
+    margin:0; 
+    height:100vh; 
+    display:flex; 
+    justify-content:center; 
+    align-items:center; 
+}
+#displayContent {
+    text-align:center;
+    font-size:48px;   /* ขยายตัวหนังสือใหญ่ ๆ */
+    font-weight:bold; /* ทำให้ตัวหนา */
+    color:#4e342e;    /* สีน้ำตาลเข้ม */
+}
+</style>
+</head>
+<body>
+<div id="displayContent"></div>
+
+<script>
+function renderResult(){
+    let result = JSON.parse(localStorage.getItem("randomResult")) || [];
+    if(result.length===0){
+        document.getElementById("displayContent").innerHTML="ยังไม่มีผลลัพธ์ กรุณากลับไปสุ่มก่อน";
+    }else{
+        document.getElementById("displayContent").innerHTML =
+            result.map(item=>`${item.index}. ${item.name}`).join("<br>");
+    }
+}
+
+// โหลดครั้งแรก
+renderResult();
+
+// ฟังการเปลี่ยนแปลง localStorage แบบ real-time
+window.addEventListener("storage", function(e){
+    if(e.key==="randomResult"){
+        renderResult();
+    }
+});
+</script>
+</body>
+</html>
